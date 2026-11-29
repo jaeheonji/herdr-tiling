@@ -16,7 +16,7 @@ fn validate_with(
     match action {
         Action::Recover => Ok(()),
         Action::Move(_) | Action::ToggleSplit => require("HERDR_PANE_ID", &mut lookup),
-        Action::Layout(_) | Action::Cycle => {
+        Action::Layout(_) | Action::Cycle(_) => {
             require("HERDR_TAB_ID", &mut lookup)?;
             require("HERDR_PLUGIN_CONFIG_DIR", &mut lookup)
         }
@@ -34,7 +34,7 @@ fn require(name: &str, lookup: &mut impl FnMut(&str) -> Option<OsString>) -> Res
 mod tests {
     use std::collections::HashMap;
 
-    use crate::tree::Direction;
+    use crate::{action::Step, tree::Direction};
 
     use super::*;
 
@@ -42,7 +42,7 @@ mod tests {
     fn validates_environment_for_pane_actions_and_recovery() {
         let pane = Action::Move(Direction::Left);
         let recover = Action::Recover;
-        let layout = Action::Cycle;
+        let layout = Action::Cycle(Step::Next);
         let values = HashMap::from([
             ("HERDR_SOCKET_PATH", OsString::from("/tmp/herdr.sock")),
             ("HERDR_PANE_ID", OsString::from("w1:p1")),

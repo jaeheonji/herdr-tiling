@@ -8,6 +8,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    action::Step,
     config::Config,
     herdr::client::Client,
     preset::Preset,
@@ -80,7 +81,12 @@ impl State {
     }
 }
 
-pub(super) fn run(requested: Option<Preset>) -> Result<(), String> {
+pub(super) enum Target {
+    Preset(Preset),
+    Cycle(Step),
+}
+
+pub(super) fn run(target: Target) -> Result<(), String> {
     let tab_id = env::var("HERDR_TAB_ID")
         .map_err(|_| "required environment variable HERDR_TAB_ID is not valid UTF-8".to_owned())?;
     let socket_path = required_path("HERDR_SOCKET_PATH")?;
@@ -91,8 +97,14 @@ pub(super) fn run(requested: Option<Preset>) -> Result<(), String> {
     let _lock = rebuild::lock(&state_dir)?;
     rebuild::ensure_recovered(&state_dir)?;
     let mut state = State::load(&state_dir)?;
-    let preset = requested
-        .unwrap_or_else(|| next_preset(&config.cycle_layouts, state.get(&socket_path, &tab_id)));
+    let preset = match target {
+        Target::Preset(preset) => preset,
+        Target::Cycle(step) => step_preset(
+            &config.cycle_layouts,
+            state.get(&socket_path, &tab_id),
+            step,
+        ),
+    };
     let mut client = Client::new(&socket_path);
     let original = client
         .export_tab_layout(&tab_id)
@@ -127,11 +139,15 @@ fn required_path(name: &str) -> Result<PathBuf, String> {
         .ok_or_else(|| format!("required environment variable {name} is missing"))
 }
 
-fn next_preset(cycle: &[Preset], current: Option<Preset>) -> Preset {
-    current
-        .and_then(|preset| cycle.iter().position(|candidate| *candidate == preset))
-        .map(|index| cycle[(index + 1) % cycle.len()])
-        .unwrap_or(cycle[0])
+fn step_preset(cycle: &[Preset], current: Option<Preset>, step: Step) -> Preset {
+    let len = cycle.len();
+    let index = current.and_then(|preset| cycle.iter().position(|candidate| *candidate == preset));
+    match (index, step) {
+        (Some(index), Step::Next) => cycle[(index + 1) % len],
+        (Some(index), Step::Previous) => cycle[(index + len - 1) % len],
+        (None, Step::Next) => cycle[0],
+        (None, Step::Previous) => cycle[len - 1],
+    }
 }
 
 fn transform(original: &Layout, preset: Preset, main_ratio: f32) -> Layout {
@@ -342,14 +358,35 @@ mod tests {
     #[test]
     fn cycle_uses_configured_order_and_falls_back_to_the_first_layout() {
         let cycle = [Preset::Tiled, Preset::EvenHorizontal];
-        assert_eq!(next_preset(&cycle, None), Preset::Tiled);
+        assert_eq!(step_preset(&cycle, None, Step::Next), Preset::Tiled);
         assert_eq!(
-            next_preset(&cycle, Some(Preset::Tiled)),
+            step_preset(&cycle, Some(Preset::Tiled), Step::Next),
             Preset::EvenHorizontal
         );
         assert_eq!(
-            next_preset(&cycle, Some(Preset::EvenVertical)),
+            step_preset(&cycle, Some(Preset::EvenVertical), Step::Next),
             Preset::Tiled
+        );
+    }
+
+    #[test]
+    fn cycle_previous_walks_the_configured_order_backwards() {
+        let cycle = [Preset::Tiled, Preset::EvenHorizontal, Preset::MainVertical];
+        assert_eq!(
+            step_preset(&cycle, None, Step::Previous),
+            Preset::MainVertical
+        );
+        assert_eq!(
+            step_preset(&cycle, Some(Preset::Tiled), Step::Previous),
+            Preset::MainVertical
+        );
+        assert_eq!(
+            step_preset(&cycle, Some(Preset::MainVertical), Step::Previous),
+            Preset::EvenHorizontal
+        );
+        assert_eq!(
+            step_preset(&cycle, Some(Preset::EvenVertical), Step::Previous),
+            Preset::MainVertical
         );
     }
 

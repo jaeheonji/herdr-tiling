@@ -74,6 +74,12 @@ key = "prefix+space"
 type = "plugin_action"
 command = "herdr-tiling.cycle"
 description = "Cycle pane layout"
+
+[[keys.command]]
+key = "prefix+shift+space"
+type = "plugin_action"
+command = "herdr-tiling.cycle-previous"
+description = "Cycle pane layout backwards"
 ```
 
 Change the keys if needed, then reload the running Herdr server:
@@ -140,7 +146,7 @@ mkdir -p "$config_dir"
 
 | Setting | Description | Default |
 | --- | --- | --- |
-| `cycle_layouts` | Presets used by the `cycle` action, in order. Valid values are `even-horizontal`, `even-vertical`, `main-horizontal`, `main-vertical`, and `tiled`. The list must not be empty or contain duplicates. | All five presets in the order above |
+| `cycle_layouts` | Presets used by the `cycle` action, in order. `cycle-previous` walks them in reverse. Valid values are `even-horizontal`, `even-vertical`, `main-horizontal`, `main-vertical`, and `tiled`. The list must not be empty or contain duplicates. | All five presets in the order above |
 | `main_ratio` | Share of the tab used by the main pane in `main-horizontal` and `main-vertical`. Must be between `0.1` and `0.9`. | `0.5` |
 | `notification` | Show a Herdr notification such as `even-horizontal → even-vertical` when a layout action changes the layout. No sound. | `true` |
 | `notification_position` | Notification corner: `top-left`, `top-right`, `bottom-left`, or `bottom-right`. | `"top-right"` |
