@@ -7,15 +7,22 @@ usage: herdr-tiling <action>
 
 actions:
   move-left | move-right | move-up | move-down | toggle-split
-  even-horizontal | even-vertical | main-horizontal | main-vertical | tiled | cycle
+  even-horizontal | even-vertical | main-horizontal | main-vertical | tiled
+  cycle | cycle-previous
   recover";
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum Step {
+    Next,
+    Previous,
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum Action {
     Move(Direction),
     ToggleSplit,
     Layout(Preset),
-    Cycle,
+    Cycle(Step),
     Recover,
 }
 
@@ -39,7 +46,8 @@ impl Action {
             Some("main-horizontal") => Ok(Self::Layout(Preset::MainHorizontal)),
             Some("main-vertical") => Ok(Self::Layout(Preset::MainVertical)),
             Some("tiled") => Ok(Self::Layout(Preset::Tiled)),
-            Some("cycle") => Ok(Self::Cycle),
+            Some("cycle") => Ok(Self::Cycle(Step::Next)),
+            Some("cycle-previous") => Ok(Self::Cycle(Step::Previous)),
             Some("recover") => Ok(Self::Recover),
             _ => Err(USAGE.to_owned()),
         }
@@ -63,7 +71,8 @@ mod tests {
             ("main-horizontal", Action::Layout(Preset::MainHorizontal)),
             ("main-vertical", Action::Layout(Preset::MainVertical)),
             ("tiled", Action::Layout(Preset::Tiled)),
-            ("cycle", Action::Cycle),
+            ("cycle", Action::Cycle(Step::Next)),
+            ("cycle-previous", Action::Cycle(Step::Previous)),
             ("recover", Action::Recover),
         ];
 

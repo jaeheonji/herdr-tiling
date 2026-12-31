@@ -48,6 +48,12 @@ contexts = ["tab"]
 command = ["target/release/herdr-tiling", "cycle"]
 
 [[actions]]
+id = "cycle-previous"
+title = "Cycle pane layout backwards"
+contexts = ["tab"]
+command = ["target/release/herdr-tiling", "cycle-previous"]
+
+[[actions]]
 id = "even-horizontal"
 title = "Layout: even-horizontal"
 contexts = ["tab"]
